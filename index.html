@@ -3,1708 +3,665 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="google" content="notranslate" />
-  <title>BlockWorld</title>
+  <title>BlockWorld & Studio</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #191b1d; color: #fff; }
-    #game-canvas { display: block; width: 100%; height: 100%; }
-
-    #perf-alert {
-      position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
-      background: #c92a2a; color: #fff; padding: 6px 14px; border-radius: 8px;
-      font-size: 13px; font-weight: 700; z-index: 70; display: none;
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; overflow-x: hidden; }
+    header {
+      background: #1e293b; padding: 12px 20px; display: flex;
+      justify-content: space-between; align-items: center; border-bottom: 2px solid #334155;
+      flex-wrap: wrap; gap: 10px;
     }
-
-    #click-fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 65; overflow: hidden; }
-    .heart-pop {
-      position: fixed; font-size: 20px; color: #ff4d6d; transform: translate(-50%, -50%);
-      animation: floatHeart 0.9s ease-out forwards;
+    .badge { background: #334155; padding: 6px 12px; border-radius: 8px; font-weight: bold; }
+    .coins { color: #facc15; }
+    .online-dot { color: #4ade80; }
+    .menu {
+      max-width: 900px; margin: 24px auto; padding: 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
     }
-    @keyframes floatHeart {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
-      100% { opacity: 0; transform: translate(-50%, -110px) scale(1.3); }
+    .card {
+      background: #1e293b; border: 2px solid #334155; border-radius: 14px;
+      padding: 16px; cursor: pointer; transition: 0.15s;
     }
-    #thanks-toast {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-      background: #2b8a3e; color: #fff; padding: 8px 18px; border-radius: 999px;
-      font-size: 14px; font-weight: 700; display: none; z-index: 66;
+    .card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+    .card h3 { margin: 0 0 8px; color: #38bdf8; }
+    .card p { margin: 0; font-size: 13px; color: #cbd5e1; }
+    button {
+      background: #2563eb; color: white; border: none; padding: 9px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 8px;
     }
-
-    #rules-fullscreen-modal {
-      position: fixed; inset: 0; background: #141619; z-index: 80;
-      display: none; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center;
+    button:hover { background: #1d4ed8; }
+    button.green { background: #16a34a; }
+    button.orange { background: #ea580c; }
+    button.gray { background: #475569; }
+    input, select {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: white; margin-top: 6px; width: 100%;
     }
-    .rules-card {
-      max-width: 520px; width: 100%; background: #232527; border: 1px solid #494d52;
-      border-radius: 16px; padding: 28px;
+    .screen { display: none; max-width: 960px; margin: 16px auto; padding: 0 16px; }
+    .screen.active { display: block; }
+    canvas {
+      background: #1e293b; border: 3px solid #475569; border-radius: 12px;
+      display: block; width: 100%; max-width: 900px; margin: 10px auto;
     }
-    .rules-card h1 { font-size: 28px; margin-bottom: 14px; }
-    .rules-card p { color: #dee2e6; font-size: 15px; line-height: 1.5; margin-bottom: 22px; }
-    .btn-ok-big {
-      width: 100%; padding: 14px; border: none; border-radius: 10px;
-      background: #00b06f; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer;
+    .drop-zone {
+      border: 2px dashed #38bdf8; border-radius: 12px; padding: 28px;
+      text-align: center; background: #1e293b; margin: 12px 0; cursor: pointer;
     }
-
-    #profanity-modal {
-      position: fixed; inset: 0; background: rgba(120, 12, 18, 0.96); z-index: 90;
-      display: none; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center;
+    .big-code {
+      font-size: 34px; letter-spacing: 6px; font-weight: 900; color: #4ade80;
+      background: #020617; padding: 14px; border-radius: 12px; text-align: center; margin: 10px 0;
     }
-    .warn-box {
-      max-width: 460px; width: 100%; background: #2b0b0e; border: 2px solid #ff6b6b;
-      border-radius: 14px; padding: 24px;
+    .modal {
+      background: #1e293b; border: 2px solid #f59e0b; padding: 16px;
+      border-radius: 12px; margin-top: 12px;
     }
-
-    #portal-screen {
-      position: fixed; inset: 0; background: #191b1d; display: flex; flex-direction: column; z-index: 20;
+    .controls-mobile {
+      display: flex; justify-content: center; gap: 10px; margin-top: 8px;
     }
-    .navbar {
-      height: 58px; background: #232527; border-bottom: 1px solid #393b3d;
-      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    .controls-mobile button { padding: 14px 22px; font-size: 18px; }
+    .dm-box {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px; margin-top: 14px;
     }
-    .nav-left { display: flex; align-items: center; gap: 16px; }
-    .logo {
-      font-size: 22px; font-weight: 900; letter-spacing: 0.5px;
-      display: flex; align-items: center; gap: 9px; cursor: pointer;
-    }
-    .logo-box {
-      width: 26px; height: 26px; background: #fff; border-radius: 5px; transform: rotate(-12deg);
-      display: inline-flex; align-items: center; justify-content: center;
-    }
-    .logo-hole { width: 8px; height: 8px; background: #232527; border-radius: 1.5px; }
-    .nav-tabs { display: flex; gap: 6px; }
-    .nav-btn {
-      padding: 7px 13px; border: none; border-radius: 8px; background: transparent;
-      color: #bdbebe; font-size: 14px; font-weight: 600; cursor: pointer;
-    }
-    .nav-btn.active { background: #393b3d; color: #fff; }
-
-    .nav-right { display: flex; align-items: center; gap: 10px; }
-    .coin-badge {
-      background: #2b2615; border: 1px solid #d4af37; color: #ffd43b;
-      padding: 5px 11px; border-radius: 20px; font-size: 13px; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
-    .nick-badge {
-      background: #191b1d; border: 1px solid #494d52; padding: 6px 12px;
-      border-radius: 20px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;
-    }
-    .nick-badge:hover { border-color: #00b06f; }
-    .icon-btn {
-      background: #2f3236; border: 1px solid #494d52; color: #fff;
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
-    }
-
-    .portal-body { flex: 1; padding: 22px 26px; overflow-y: auto; }
-    .section-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap;
-    }
-    .section-title { font-size: 21px; font-weight: 800; }
-    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-create-room {
-      background: #00b06f; border: none; color: #fff; padding: 9px 15px;
-      border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .btn-publish-game {
-      background: #1c7ed6; border: none; color: #fff; padding: 9px 15px;
-      border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .btn-create-room:disabled { background: #495057; cursor: not-allowed; opacity: 0.75; }
-
-    .games-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;
-    }
-    .game-card {
-      background: #232527; border: 1px solid #393b3d; border-radius: 12px; overflow: hidden;
-      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
-    }
-    .game-card:hover { transform: translateY(-3px); border-color: #00b06f; }
-    .game-thumb { width: 100%; height: 128px; position: relative; background: #141618; }
-    .game-thumb svg { width: 100%; height: 100%; display: block; }
-    .room-tag {
-      position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.82);
-      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #ffd43b;
-    }
-    .game-info { padding: 11px 13px; }
-    .game-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
-    .game-meta { font-size: 12px; color: #adb5bd; display: flex; justify-content: space-between; align-items: center; }
-
-    .bottom-panels { display: grid; grid-template-columns: 1fr 1.3fr; gap: 18px; }
-    @media (max-width: 820px) { .bottom-panels { grid-template-columns: 1fr; } }
-    .panel-box {
-      background: #232527; border: 1px solid #393b3d; border-radius: 12px; padding: 15px;
-    }
-    .panel-header-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
-    }
-    .panel-title { font-size: 15px; font-weight: 700; }
-    .angry-btn {
-      background: #3b2326; border: 1px solid #ff6b6b; color: #ffa8a8;
-      padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .angry-btn.active { background: #c92a2a; color: #fff; }
-
-    table.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.lb-table th, table.lb-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #323538; }
-
-    .chat-box { display: flex; flex-direction: column; height: 205px; }
-    .chat-messages {
-      flex: 1; overflow-y: auto; background: #191b1d; border-radius: 8px; padding: 10px;
-      margin-bottom: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 5px;
-    }
-    .chat-msg .author { color: #4dabf7; font-weight: 700; }
-    .chat-form { display: flex; gap: 8px; }
-    .chat-form input {
-      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #494d52;
-      background: #191b1d; color: #fff; font-size: 13px; outline: none;
-    }
-
-    #avatar-view { display: none; max-width: 900px; margin: 0 auto; }
-    .avatar-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 22px; margin-top: 14px; }
-    @media (max-width: 760px) { .avatar-layout { grid-template-columns: 1fr; } }
-    .skin-list { display: flex; flex-direction: column; gap: 12px; }
-    .skin-item {
-      background: #232527; border: 2px solid #393b3d; border-radius: 10px; padding: 14px 16px;
-      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    }
-    .skin-item.active { border-color: #00b06f; background: #1b2e26; }
-    .avatar-stage-box {
-      background: #eef4ff; border: 1px solid #ced4da; border-radius: 12px;
-      height: 310px; position: relative; overflow: hidden;
-    }
-    #avatar-3d-canvas { width: 100%; height: 100%; display: block; }
-
-    #friends-view { display: none; max-width: 720px; margin: 0 auto; }
-    .friend-row {
-      background: #232527; border: 1px solid #393b3d; border-radius: 10px;
-      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
-    }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none;
-      align-items: center; justify-content: center; z-index: 40;
-    }
-    .modal-box {
-      background: #232527; border: 1px solid #494d52; border-radius: 14px;
-      width: 460px; max-width: 94%; overflow: hidden;
-    }
-    .modal-header {
-      padding: 14px 18px; background: #191b1d; border-bottom: 1px solid #393b3d;
-      display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px;
-    }
-    .modal-body { padding: 18px; }
-    .preview-banner { width: 100%; height: 160px; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
-    .btn-play-big {
-      width: 100%; padding: 12px; border: none; border-radius: 8px; background: #00b06f;
-      color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
-    }
-
-    .settings-box {
-      background: #232527; border: 1px solid #494d52; border-radius: 12px;
-      width: 580px; max-width: 95%; height: 430px; display: flex; flex-direction: column; overflow: hidden;
-    }
-    .settings-body { display: flex; flex: 1; overflow: hidden; }
-    .settings-tabs {
-      width: 175px; background: #1d1f21; border-right: 1px solid #393b3d;
-      display: flex; flex-direction: column; padding: 10px; gap: 6px;
-    }
-    .tab-btn {
-      padding: 9px 12px; border: none; border-radius: 6px; background: transparent;
-      color: #bdbebe; text-align: left; cursor: pointer; font-size: 13px; font-weight: 600;
-    }
-    .tab-btn.active { background: #393b3d; color: #fff; }
-    .settings-content { flex: 1; padding: 18px; overflow-y: auto; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    .setting-row { margin-bottom: 15px; }
-    .setting-row label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #dee2e6; }
-    .setting-row input[type="text"], .setting-row input[type="number"], .setting-row select {
-      width: 100%; padding: 8px 10px; background: #191b1d; color: #fff;
-      border: 1px solid #494d52; border-radius: 6px; font-size: 14px; outline: none;
-    }
-    .setting-row input[type="range"] { width: 100%; accent-color: #00b06f; }
-    .settings-footer {
-      padding: 12px 18px; background: #191b1d; border-top: 1px solid #393b3d;
-      display: flex; justify-content: flex-end;
-    }
-
-    #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10; }
-    .top-bar {
-      position: absolute; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
-    .hud-btn {
-      pointer-events: auto; background: rgba(25, 27, 29, 0.88); border: 1px solid #494d52;
-      color: #fff; padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
-    }
-    .stats-box {
-      background: rgba(25, 27, 29, 0.88); border: 1px solid #494d52;
-      padding: 7px 14px; border-radius: 8px; font-size: 13px; display: flex; gap: 14px; align-items: center;
-    }
-
-    /* ЧАТ В ИГРЕ СВЕРХУ */
-    #ingame-chat {
-      position: absolute; left: 12px; top: 64px; width: 320px; max-width: calc(100% - 24px);
-      background: rgba(25, 27, 29, 0.9); border: 1px solid #494d52; border-radius: 10px;
-      padding: 10px; pointer-events: auto; display: none; flex-direction: column; gap: 8px;
-    }
-    #ingame-chat-messages {
-      max-height: 125px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 4px;
-    }
-    #ingame-chat-form { display: flex; gap: 6px; }
-    #ingame-chat-input {
-      flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #494d52;
-      background: #141618; color: #fff; font-size: 12px; outline: none;
-    }
-
-    #win-banner {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(0, 176, 111, 0.96); padding: 22px 32px; border-radius: 14px;
-      text-align: center; display: none; pointer-events: auto;
-    }
-
-    .esc-menu-box {
-      background: #232527; border: 1px solid #494d52; border-radius: 14px;
-      width: 340px; max-width: 92%; padding: 22px; text-align: center;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .esc-btn {
-      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #494d52;
-      background: #2f3236; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
-    .esc-btn.leave { background: #d9383a; border-color: #d9383a; margin-top: 4px; }
+    #dmLog { max-height: 120px; overflow-y: auto; font-size: 13px; margin-bottom: 6px; }
   </style>
 </head>
-<body class="notranslate" translate="no">
+<body>
 
-  <div id="click-fx-layer"></div>
-  <div id="thanks-toast">Спасибо ❤️</div>
-  <div id="perf-alert"></div>
+<header>
+  <div><b>🧱 BlockWorld</b> <span id="netStatus" class="online-dot">● Подключение...</span></div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <input id="nickInput" style="width:130px; margin:0;" placeholder="Твой ник" />
+    <div class="badge coins">🪙 Монеты: <span id="coinCount">0</span></div>
+  </div>
+</header>
 
-  <div id="rules-fullscreen-modal">
-    <div class="rules-card">
-      <h1>BlockWorld</h1>
-      <p>
-        Правила поведения: запрещён мат и оскорбления в любых видах (в том числе символами *, -, x и подобными маскировками).
-        За нарушения выдаётся предупреждение. Нажми OK, чтобы продолжить.
-      </p>
-      <button class="btn-ok-big" onclick="acceptRules()">OK</button>
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="menuScreen" class="screen active">
+  <div class="menu">
+    <div class="card" onclick="openStudio()">
+      <h3>1. BlockWorld Studio</h3>
+      <p>Создай свою карту из твёрдых блоков и скачай файл игры.</p>
+    </div>
+
+    <div class="card" onclick="startPreset('city')">
+      <h3>2. Город (Паркур)</h3>
+      <p>Готовый город с крышами и блоками, по которым можно паркурить.</p>
+    </div>
+
+    <div class="card" onclick="openScreen('uploadScreen')">
+      <h3>3. Загрузить свою игру</h3>
+      <p>Через BlockWorld Studio — перетащи файл и получи код на 2 часа.</p>
+    </div>
+
+    <div class="card" onclick="openScreen('joinScreen')">
+      <h3>4. Подключиться по коду</h3>
+      <p>Введи код друга (на 2 или 3 человека), чтобы играть вместе.</p>
+    </div>
+
+    <div class="card" onclick="startPreset('chess')">
+      <h3>5. Шахматный паркур (+50 🪙)</h3>
+      <p>Уровни с шахматными фигурами (♟ ♜ ♞ ♛ ♚). За прохождение +50 монет!</p>
     </div>
   </div>
 
-  <div id="profanity-modal">
-    <div class="warn-box">
-      <h2 id="warn-title" style="color:#ff8787;margin-bottom:10px;">ПРЕДУПРЕЖДЕНИЕ</h2>
-      <p id="warn-text" style="margin-bottom:18px;line-height:1.45;"></p>
-      <button class="btn-ok-big" style="background:#e03131;" onclick="closeProfanityModal()">OK</button>
+  <!-- Личные сообщения и друзья -->
+  <div class="dm-box">
+    <b>💬 Друзья и личные сообщения</b>
+    <div id="friendsList" style="font-size:13px; color:#94a3b8; margin:4px 0;">Пока нет добавленных друзей.</div>
+    <div id="dmLog"></div>
+    <div style="display:flex; gap:6px;">
+      <select id="dmTarget" style="width:160px; margin:0;"><option value="">Кому написать...</option></select>
+      <input id="dmInput" style="margin:0;" placeholder="Сообщение другу..." />
+      <button style="margin:0;" onclick="sendDM()">Отправить</button>
     </div>
   </div>
+</div>
 
-  <div id="portal-screen">
-    <div class="navbar">
-      <div class="nav-left">
-        <div class="logo" id="brand-logo" onclick="onLogoClick(event)">
-          <div class="logo-box"><div class="logo-hole"></div></div>
-          BlockWorld
-        </div>
-        <div class="nav-tabs">
-          <button class="nav-btn active" id="nav-games" onclick="switchPortalTab('games')">Игры</button>
-          <button class="nav-btn" id="nav-avatar" onclick="switchPortalTab('avatar')">Аватар</button>
-          <button class="nav-btn" id="nav-friends" onclick="switchPortalTab('friends')">Друзья</button>
-        </div>
-      </div>
-      <div class="nav-right">
-        <div class="coin-badge" id="portal-coins"></div>
-        <div class="nick-badge" id="portal-nick" onclick="openNicknameModal()"></div>
-        <button class="icon-btn" onclick="openSettings()">⚙ Настройки</button>
-      </div>
-    </div>
-
-    <div class="portal-body">
-      <div id="games-view">
-        <div class="section-header">
-          <div class="section-title">Игры</div>
-          <div class="header-actions">
-            <button class="btn-publish-game" onclick="openPublishGameModal()">+ Выложить игру</button>
-            <button class="btn-create-room" id="btn-create-room" onclick="openCreateRoom()">+ Создать комнату</button>
-          </div>
-        </div>
-        <div class="games-grid" id="games-grid"></div>
-
-        <div class="bottom-panels">
-          <div class="panel-box">
-            <div class="panel-header-row">
-              <div class="panel-title">Таблица лидеров</div>
-            </div>
-            <table class="lb-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Игрок</th>
-                  <th>Побед</th>
-                  <th>Монеты</th>
-                </tr>
-              </thead>
-              <tbody id="leaderboard-body"></tbody>
-            </table>
-          </div>
-
-          <div class="panel-box chat-box">
-            <div class="panel-header-row">
-              <div class="panel-title">Чат</div>
-              <button class="angry-btn" id="angry-mode-btn" onclick="toggleAngryMode()">😡 Злой режим</button>
-            </div>
-            <div class="chat-messages" id="chat-messages"></div>
-            <form class="chat-form" onsubmit="sendChatMessage(event, 'chat-input')">
-              <input type="text" id="chat-input" maxlength="100" placeholder="Написать сообщение..." />
-              <button class="icon-btn" type="submit">Отправить</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <div id="avatar-view">
-        <div class="section-title">Аватар</div>
-        <div class="avatar-layout">
-          <div class="skin-list">
-            <div class="skin-item" id="skin-item-builder" onclick="selectSkin('builder')">
-              <div>
-                <div style="font-weight:700;">Строитель</div>
-                <div style="font-size:12px;color:#adb5bd;" id="skin-state-builder"></div>
-              </div>
-              <span>▶</span>
-            </div>
-            <div class="skin-item" id="skin-item-noob_plain" onclick="selectSkin('noob_plain')">
-              <div>
-                <div style="font-weight:700;">Обычный нуб</div>
-                <div style="font-size:12px;color:#adb5bd;" id="skin-state-noob_plain"></div>
-              </div>
-              <span>▶</span>
-            </div>
-            <div class="skin-item" id="skin-item-noob_hat" onclick="selectSkin('noob_hat')">
-              <div>
-                <div style="font-weight:700;">Нуб со шляпой</div>
-                <div style="font-size:12px;color:#adb5bd;" id="skin-state-noob_hat"></div>
-              </div>
-              <span>▶</span>
-            </div>
-          </div>
-          <div class="avatar-stage-box">
-            <canvas id="avatar-3d-canvas"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div id="friends-view">
-        <div class="section-header">
-          <div class="section-title">Друзья</div>
-          <div style="display:flex; gap:8px;">
-            <input type="text" id="friend-add-input" maxlength="16" placeholder="Ник друга" style="padding:7px 10px;border-radius:8px;border:1px solid #494d52;background:#191b1d;color:#fff;font-size:13px;" />
-            <button class="btn-create-room" onclick="addFriend()">Добавить</button>
-          </div>
-        </div>
-        <div id="friends-list"></div>
-      </div>
-    </div>
+<!-- 1. STUDIO РЕДАКТОР -->
+<div id="studioScreen" class="screen">
+  <h2>🛠 BlockWorld Studio</h2>
+  <p>Клик по полю — поставить твёрдый блок. Клик по блоку — убрать.</p>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+    <button class="green" onclick="setBrush('block')">🧱 Обычный блок</button>
+    <button class="orange" onclick="setBrush('finish')">🏁 Финиш</button>
+    <button class="gray" onclick="clearStudio()">Очистить</button>
+    <button onclick="saveStudioGame()">💾 Сохранить игру</button>
+    <button class="gray" onclick="goMenu()">← В меню</button>
   </div>
+  <canvas id="studioCanvas" width="900" height="420"></canvas>
+  <div id="saveHint" class="modal" style="display:none;"></div>
+</div>
 
-  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ И ПУБЛИКАЦИИ СВОЕЙ ИГРЫ -->
-  <div class="modal-backdrop" id="publish-game-modal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span>Создать и выложить игру</span>
-        <button class="icon-btn" onclick="closePublishGameModal()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-row">
-          <label>Название игры</label>
-          <input type="text" id="custom-game-title" maxlength="28" placeholder="Например: Супер Паркур" />
-        </div>
-        <div class="setting-row">
-          <label>Режим / тема</label>
-          <select id="custom-game-theme">
-            <option value="day">Паркур День</option>
-            <option value="night">Паркур Ночь</option>
-            <option value="lava">Паркур Лава</option>
-            <option value="city">Город и машины</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label>Награда за победу (монет)</label>
-          <input type="number" id="custom-game-reward" min="5" max="200" value="30" />
-        </div>
-        <button class="btn-play-big" onclick="publishCustomGame()">Выложить игру</button>
-      </div>
-    </div>
+<!-- 3. ЗАГРУЗИТЬ СВОЮ ИГРУ -->
+<div id="uploadScreen" class="screen">
+  <h2>📂 Загрузить свою игру (через BlockWorld Studio)</h2>
+  <label>Максимум игроков в комнате:
+    <select id="maxPlayersSelect" style="width:180px;">
+      <option value="2">На 2 человека</option>
+      <option value="3">На 3 человека</option>
+    </select>
+  </label>
+  <div id="dropZone" class="drop-zone" onclick="document.getElementById('fileInput').click()">
+    <b>Перетащи сюда файл игры (.json) или нажми, чтобы выбрать</b>
+    <p style="font-size:13px; color:#94a3b8;">Файл из папки «Игры в BlockWorld»</p>
+    <input type="file" id="fileInput" accept=".json" style="display:none;" />
   </div>
+  <div id="uploadResult"></div>
+  <button class="gray" onclick="goMenu()">← В меню</button>
+</div>
 
-  <div class="modal-backdrop" id="nick-modal">
-    <div class="modal-box" style="width:380px;">
-      <div class="modal-header">
-        <span>Никнейм</span>
-        <button class="icon-btn" onclick="closeNicknameModal()">✕</button>
-      </div>
-      <div class="modal-body">
-        <p id="nick-hint-text" style="font-size:13px;color:#ced4da;margin-bottom:12px;line-height:1.4;"></p>
-        <div class="setting-row">
-          <label>Новый никнейм</label>
-          <input type="text" id="modal-nick-input" maxlength="16" />
-        </div>
-        <button class="btn-play-big" onclick="saveNicknameFromModal()">Сохранить</button>
-      </div>
-    </div>
+<!-- 4. ПОДКЛЮЧИТЬСЯ ПО КОДУ -->
+<div id="joinScreen" class="screen">
+  <h2>🔑 Подключиться по коду</h2>
+  <input id="codeInput" placeholder="Введи 5-значный код (например, A7K2P)" style="max-width:300px; text-transform:uppercase;" />
+  <br />
+  <button class="green" onclick="joinByCode()">Войти в игру</button>
+  <button class="gray" onclick="goMenu()">← В меню</button>
+  <div id="joinStatus"></div>
+</div>
+
+<!-- ИГРОВОЙ ЭКРАН -->
+<div id="gameScreen" class="screen">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    <div id="roomBanner" class="badge">Одиночная / Онлайн игра</div>
+    <div id="levelBanner" class="badge">Уровень: 1</div>
+    <button class="gray" style="margin:0;" onclick="goMenu()">Выйти в меню</button>
   </div>
-
-  <div class="modal-backdrop" id="game-preview-modal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span id="preview-title"></span>
-        <button class="icon-btn" onclick="closeGamePreview()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="preview-banner" id="preview-banner"></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;color:#adb5bd;">
-          <span id="preview-online-txt"></span>
-          <span id="preview-reward-txt" style="color:#ffd43b;font-weight:700;"></span>
-        </div>
-        <button class="btn-play-big" onclick="launchSelectedGame()">ИГРАТЬ</button>
-      </div>
-    </div>
+  <canvas id="gameCanvas" width="900" height="420"></canvas>
+  <div class="controls-mobile">
+    <button onmousedown="keys.left=true" onmouseup="keys.left=false" ontouchstart="keys.left=true" ontouchend="keys.left=false">⬅️</button>
+    <button onmousedown="keys.up=true" onmouseup="keys.up=false" ontouchstart="keys.up=true" ontouchend="keys.up=false">⬆️ Прыжок</button>
+    <button onmousedown="keys.right=true" onmouseup="keys.right=false" ontouchstart="keys.right=true" ontouchend="keys.right=false">➡️</button>
   </div>
+</div>
 
-  <div class="modal-backdrop" id="create-room-modal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span>Создать комнату</span>
-        <button class="icon-btn" onclick="closeCreateRoom()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-row">
-          <label>Название комнаты</label>
-          <input type="text" id="new-room-name" value="Room 1" maxlength="24" />
-        </div>
-        <div class="setting-row">
-          <label>Карта</label>
-          <select id="new-room-theme">
-            <option value="day">Паркур День</option>
-            <option value="night">Паркур Ночь</option>
-            <option value="lava">Паркур Лава</option>
-          </select>
-        </div>
-        <button class="btn-play-big" onclick="confirmCreateRoom()">Создать</button>
-      </div>
-    </div>
-  </div>
+<script>
+  // --- СЕТЕВОЕ ПОДКЛЮЧЕНИЕ ---
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  let ws;
+  let myId = null;
+  let myName = "Игрок";
+  let coins = Number(localStorage.getItem("bw_coins") || 0);
+  document.getElementById("coinCount").textContent = coins;
 
-  <div id="hud">
-    <div class="top-bar">
-      <div style="display:flex; gap:8px;">
-        <button class="hud-btn" onclick="openEscMenu()">Esc</button>
-        <button class="hud-btn" id="hud-reset-btn" onclick="respawn()">Сброс (R)</button>
-        <button class="hud-btn" onclick="toggleIngameChat()">Чат</button>
-      </div>
-      <div class="stats-box">
-        <span id="hud-nick"></span>
-        <span id="hud-online">Онлайн: 1</span>
-        <span id="hud-coins"></span>
-        <span id="hud-fps">FPS: 60</span>
-      </div>
-    </div>
+  const friends = new Map(); // id -> name
+  const remotePlayers = new Map(); // id -> { id, name, x, y, color }
+  let currentRoomCode = null;
 
-    <div id="ingame-chat">
-      <div id="ingame-chat-messages"></div>
-      <form id="ingame-chat-form" onsubmit="sendChatMessage(event, 'ingame-chat-input')">
-        <input type="text" id="ingame-chat-input" maxlength="100" placeholder="Сообщение..." />
-        <button class="hud-btn" type="submit">Send</button>
-      </form>
-    </div>
+  function addCoins(amount) {
+    coins += amount;
+    localStorage.setItem("bw_coins", coins);
+    document.getElementById("coinCount").textContent = coins;
+  }
 
-    <div id="win-banner">
-      <h2>ПРОЙДЕНО!</h2>
-      <p id="win-reward" style="margin:10px 0 14px;font-weight:700;"></p>
-      <button class="hud-btn" style="background:#191b1d;" onclick="nextCourseOrRespawn()">Дальше</button>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="esc-modal">
-    <div class="esc-menu-box">
-      <h3>BlockWorld</h3>
-      <button class="esc-btn" onclick="closeEscMenu()">Продолжить</button>
-      <button class="esc-btn" onclick="openSettingsFromEsc()">Настройки</button>
-      <button class="esc-btn leave" onclick="leaveGame()">Выйти из игры</button>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="settings-modal">
-    <div class="settings-box">
-      <div class="modal-header">
-        <span>Настройки</span>
-        <button class="icon-btn" onclick="closeSettings()">✕</button>
-      </div>
-      <div class="settings-body">
-        <div class="settings-tabs">
-          <button class="tab-btn active" onclick="switchSettingsTab('account', this)">Аккаунт</button>
-          <button class="tab-btn" onclick="switchSettingsTab('friends', this)">Друзья</button>
-          <button class="tab-btn" onclick="switchSettingsTab('graphics', this)">Графика</button>
-          <button class="tab-btn" onclick="switchSettingsTab('controls', this)">Управление</button>
-          <button class="tab-btn" onclick="switchSettingsTab('general', this)">Звук и FPS</button>
-        </div>
-        <div class="settings-content">
-          <div id="tab-account" class="tab-panel active">
-            <div class="setting-row">
-              <label>Никнейм</label>
-              <input type="text" id="opt-nick" maxlength="16" readonly onclick="closeSettings(); openNicknameModal();" />
-            </div>
-            <p id="opt-nick-note" style="font-size:12px;color:#adb5bd;"></p>
-          </div>
-
-          <div id="tab-friends" class="tab-panel">
-            <div class="setting-row">
-              <label>Добавить в друзья</label>
-              <div style="display:flex;gap:8px;">
-                <input type="text" id="opt-friend-input" maxlength="16" placeholder="Ник" />
-                <button class="btn-create-room" onclick="addFriendFromSettings()">+</button>
-              </div>
-            </div>
-            <div id="settings-friends-list"></div>
-          </div>
-
-          <div id="tab-graphics" class="tab-panel">
-            <div class="setting-row">
-              <label>Качество</label>
-              <select id="opt-quality" onchange="updateAndSaveSettings()">
-                <option value="low">Низкое (60 FPS)</option>
-                <option value="medium">Среднее</option>
-                <option value="high">Высокое</option>
-              </select>
-            </div>
-            <div class="setting-row">
-              <label><span>Дальность:</span> <span id="val-dist">150</span></label>
-              <input type="range" id="opt-dist" min="60" max="300" value="150" oninput="updateAndSaveSettings()" />
-            </div>
-            <div class="setting-row">
-              <label><span>FOV:</span> <span id="val-fov">75</span></label>
-              <input type="range" id="opt-fov" min="60" max="100" value="75" oninput="updateAndSaveSettings()" />
-            </div>
-          </div>
-
-          <div id="tab-controls" class="tab-panel">
-            <div class="setting-row">
-              <label><span>Чувствительность:</span> <span id="val-sens">1.0</span></label>
-              <input type="range" id="opt-sens" min="0.3" max="2.5" step="0.1" value="1.0" oninput="updateAndSaveSettings()" />
-            </div>
-            <div class="setting-row">
-              <label>Инверсия мыши</label>
-              <select id="opt-invert" onchange="updateAndSaveSettings()">
-                <option value="1">Выкл</option>
-                <option value="-1">Вкл</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="tab-general" class="tab-panel">
-            <div class="setting-row">
-              <label><span>Громкость:</span> <span id="val-vol">50%</span></label>
-              <input type="range" id="opt-vol" min="0" max="100" value="50" oninput="updateAndSaveSettings()" />
-            </div>
-            <div class="setting-row">
-              <label>Счётчик FPS</label>
-              <select id="opt-fps" onchange="updateAndSaveSettings()">
-                <option value="1">Показать</option>
-                <option value="0">Скрыть</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="settings-footer">
-        <button class="btn-create-room" onclick="closeSettings()">Сохранить</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script>
-    function coinIconSVG() {
-      return `<svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="#ffd43b" stroke="#b08900" stroke-width="2"/><rect x="9" y="8" width="6" height="8" rx="1" fill="#b08900"/></svg>`;
-    }
-
-    const SAVE_KEY = "blockworld_v3_save";
-    const DEFAULT_STATE = {
-      rulesAccepted: false,
-      nick: "Player",
-      freeNickChangesLeft: 1,
-      nickChangeCost: 500,
-      skin: "noob_hat",
-      coins: 0,
-      wins: 0,
-      warnings: 0,
-      logoClicks: 0,
-      angryMode: false,
-      quality: "low",
-      renderDist: 150,
-      fov: 75,
-      sensitivity: 1.0,
-      invertY: 1,
-      volume: 50,
-      showFps: 1,
-      friends: [],
-      chat: [],
-      publishedGames: [],
-      lastRoomCreatedAt: 0,
-      activeRoom: null
+  function connectWS() {
+    ws = new WebSocket(`${proto}//${location.host}`);
+    ws.onopen = () => {
+      document.getElementById("netStatus").textContent = "● Онлайн подключён";
     };
+    ws.onclose = () => {
+      document.getElementById("netStatus").textContent = "● Переподключение...";
+      setTimeout(connectWS, 2000);
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
 
-    let appState = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"));
-    if (!Array.isArray(appState.publishedGames)) appState.publishedGames = [];
-    function saveState() {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(appState));
-    }
-
-    const isMobileView = window.matchMedia("(max-width: 768px)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
-
-    if (!appState.rulesAccepted) {
-      document.getElementById("rules-fullscreen-modal").style.display = "flex";
-    }
-    function acceptRules() {
-      appState.rulesAccepted = true;
-      saveState();
-      document.getElementById("rules-fullscreen-modal").style.display = "none";
-    }
-
-    function onLogoClick(e) {
-      appState.logoClicks += 1;
-      saveState();
-      const fx = document.createElement("div");
-      fx.className = "heart-pop";
-      fx.textContent = "❤️";
-      fx.style.left = (e.clientX || window.innerWidth / 2) + "px";
-      fx.style.top = (e.clientY || 30) + "px";
-      document.getElementById("click-fx-layer").appendChild(fx);
-      setTimeout(() => fx.remove(), 900);
-
-      if (appState.logoClicks >= 100) {
-        const toast = document.getElementById("thanks-toast");
-        toast.style.display = "block";
-        setTimeout(() => { toast.style.display = "none"; }, 2200);
+      if (msg.type === "welcome") {
+        myId = msg.id;
+        myName = msg.name;
+        document.getElementById("nickInput").value = myName;
       }
-      switchPortalTab("games");
-    }
 
-    const BAD_ROOTS = ["бля", "сук", "хуй", "пизд", "еба", "ёба", "муд", "fuck", "shit", "bitch", "asshole"];
-    function normalizeForFilter(text) {
-      return String(text)
-        .toLowerCase()
-        .replace(/[@4]/g, "а")
-        .replace(/3/g, "е")
-        .replace(/1/g, "и")
-        .replace(/0/g, "о")
-        .replace(/[*xх\-_.,!?;:/\\|+~`"'^#$%&()=<>[\]{}]/g, "")
-        .replace(/(.)\1{2,}/g, "$1");
-    }
-    function hasProfanity(text) {
-      const cleaned = normalizeForFilter(text);
-      return BAD_ROOTS.some(root => cleaned.includes(root));
-    }
-    function sanitizeUntranslatable(text) {
-      if (/[^\u0020-\u024F\u0400-\u04FF\s.,!?():;"'-]/.test(text)) {
-        return "[невозможно перевести]";
-      }
-      return text;
-    }
-
-    let profanityReturnToEsc = false;
-    function triggerProfanityWarning(fromIngame) {
-      appState.warnings = Math.min(3, appState.warnings + 1);
-      saveState();
-      profanityReturnToEsc = fromIngame;
-      if (fromIngame) isPaused = true;
-      document.getElementById("warn-title").textContent = `ПРЕДУПРЕЖДЕНИЕ (${appState.warnings}/3)`;
-      document.getElementById("warn-text").textContent =
-        appState.warnings >= 3
-          ? "Достигнут лимит предупреждений (3/3). Соблюдайте правила чата."
-          : "Мат и замаскированные грубые слова запрещены.";
-      document.getElementById("profanity-modal").style.display = "flex";
-    }
-    function closeProfanityModal() {
-      document.getElementById("profanity-modal").style.display = "none";
-      if (profanityReturnToEsc && isPlaying) isPaused = false;
-    }
-
-    function toggleAngryMode() {
-      appState.angryMode = !appState.angryMode;
-      saveState();
-      syncAngryUI();
-    }
-    function syncAngryUI() {
-      const btn = document.getElementById("angry-mode-btn");
-      btn.classList.toggle("active", appState.angryMode);
-      const input = document.getElementById("chat-input");
-      input.placeholder = appState.angryMode ? "Злой режим: да, блин!..." : "Написать сообщение...";
-    }
-
-    function cleanupExpiredRooms() {
-      const twoHoursMs = 2 * 60 * 60 * 1000;
-      if (appState.activeRoom && (Date.now() - appState.activeRoom.createdAt >= twoHoursMs)) {
-        appState.activeRoom = null;
-        saveState();
-      }
-    }
-    function canCreateNewRoom() {
-      cleanupExpiredRooms();
-      const oneHourMs = 60 * 60 * 1000;
-      if (appState.activeRoom) return false;
-      if (Date.now() - appState.lastRoomCreatedAt < oneHourMs) return false;
-      return true;
-    }
-
-    function openPublishGameModal() {
-      document.getElementById("custom-game-title").value = "";
-      document.getElementById("custom-game-reward").value = "30";
-      document.getElementById("publish-game-modal").style.display = "flex";
-    }
-    function closePublishGameModal() {
-      document.getElementById("publish-game-modal").style.display = "none";
-    }
-    function publishCustomGame() {
-      const rawTitle = document.getElementById("custom-game-title").value.trim();
-      const theme = document.getElementById("custom-game-theme").value;
-      const reward = Math.max(5, Math.min(200, Number(document.getElementById("custom-game-reward").value) || 30));
-      if (!rawTitle || hasProfanity(rawTitle)) return;
-
-      const title = sanitizeUntranslatable(rawTitle);
-      appState.publishedGames.unshift({
-        id: "custom_game_" + Date.now(),
-        title,
-        theme,
-        reward,
-        afk: false,
-        city: theme === "city",
-        courseIdx: appState.publishedGames.length % 3,
-        isPublished: true
-      });
-      saveState();
-      closePublishGameModal();
-      renderUI();
-    }
-
-    function getThumbSVG(theme) {
-      if (theme === "city") {
-        return `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#74c0fc"/><rect y="130" width="320" height="50" fill="#343a40"/><rect x="30" y="55" width="45" height="75" fill="#868e96"/><rect x="105" y="40" width="55" height="90" fill="#adb5bd"/><rect x="135" y="114" width="46" height="16" rx="4" fill="#fa5252"/></svg>`;
-      }
-      if (theme === "afk") {
-        return `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#1e242b"/><rect x="135" y="65" width="50" height="75" rx="6" fill="#4dabf7"/><circle cx="160" cy="48" r="14" fill="#ffd43b"/></svg>`;
-      }
-      if (theme === "night") {
-        return `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#0d1021"/><rect x="40" y="125" width="70" height="18" fill="#00e5ff"/><rect x="140" y="95" width="70" height="18" fill="#ff007f"/><rect x="230" y="68" width="60" height="18" fill="#7c4dff"/></svg>`;
-      }
-      if (theme === "lava") {
-        return `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#2b0909"/><rect y="145" width="320" height="35" fill="#ff3d00"/><rect x="50" y="110" width="70" height="16" fill="#555"/><rect x="160" y="80" width="70" height="16" fill="#ffd700"/></svg>`;
-      }
-      return `<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#74c0fc"/><rect x="35" y="125" width="75" height="20" fill="#4caf50"/><rect x="135" y="98" width="65" height="18" fill="#2196f3"/><rect x="225" y="72" width="65" height="18" fill="#ffd700"/></svg>`;
-    }
-
-    function getGamesList() {
-      const list = [
-        ...appState.publishedGames,
-        { id: "parkour_1", title: "Паркур: Классика", theme: "day", reward: 25, afk: false, city: false, courseIdx: 0 },
-        { id: "parkour_2", title: "Паркур: Неон", theme: "night", reward: 40, afk: false, city: false, courseIdx: 1 },
-        { id: "parkour_3", title: "Паркур: Лава", theme: "lava", reward: 60, afk: false, city: false, courseIdx: 2 },
-        { id: "city_car", title: "Город и машины", theme: "city", reward: 20, afk: false, city: true, courseIdx: 0 },
-        { id: "afk_zone", title: "АФК-зона", theme: "afk", reward: 10, afk: true, city: false, courseIdx: 0 }
-      ];
-      cleanupExpiredRooms();
-      if (appState.activeRoom) {
-        list.unshift({
-          id: "custom_room",
-          title: appState.activeRoom.name,
-          theme: appState.activeRoom.theme,
-          reward: 35,
-          afk: false,
-          city: false,
-          courseIdx: 0,
-          isCustom: true
+      if (msg.type === "room_joined") {
+        currentRoomCode = msg.code;
+        remotePlayers.clear();
+        msg.players.forEach((p) => {
+          if (p.id !== myId) remotePlayers.set(p.id, p);
         });
+
+        if (msg.isHost) {
+          document.getElementById("uploadResult").innerHTML = `
+            <div class="modal">
+              <b>✅ Вижу ваш файл! Игра запущена (без копий, работает 2 часа).</b>
+              <div class="big-code">${msg.code}</div>
+              <p>Передай этот код другу (макс. игроков: ${msg.maxPlayers}).</p>
+              <button class="green" onclick="enterCustomMap()">Перейти в игру</button>
+            </div>`;
+          window._pendingCustomMap = msg.mapData;
+        } else {
+          loadCustomMapAndPlay(msg.mapData, msg.code, msg.maxPlayers);
+        }
       }
-      return list;
-    }
 
-    let selectedGame = null;
-    let isPlaying = false;
-    let isPaused = false;
-    let isChatFocused = false;
-    let currentStage = 1;
-    let checkpointPos = new THREE.Vector3(0, 2, 0);
+      if (msg.type === "join_error") {
+        let html = `<div class="modal"><b>⚠️ ${msg.message}</b>`;
+        if (msg.reason === "full" && msg.hostId) {
+          html += `<p>Вы можете добавить создателя (${msg.hostName}) в друзья и переписываться в личке!</p>
+                   <button onclick="sendFriendReq('${msg.hostId}', '${msg.hostName}')">➕ Добавить в друзья</button>`;
+        }
+        html += `</div>`;
+        document.getElementById("joinStatus").innerHTML = html;
+      }
 
-    let myPlayerId = null;
-    const remotePlayers = new Map();
-    let socket = null;
+      if (msg.type === "player_join") {
+        remotePlayers.set(msg.player.id, msg.player);
+      }
 
-    function getRealOnlineCount() {
-      return 1 + remotePlayers.size;
-    }
+      if (msg.type === "player_move") {
+        remotePlayers.set(msg.player.id, msg.player);
+      }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
+      if (msg.type === "player_leave") {
+        remotePlayers.delete(msg.id);
+      }
 
-    function updateOnlineBadges() {
-      const count = getRealOnlineCount();
-      document.getElementById("hud-online").textContent = `Онлайн: ${count}`;
-      if (selectedGame && document.getElementById("game-preview-modal").style.display === "flex") {
-        document.getElementById("preview-online-txt").textContent = `Онлайн: ${count}`;
+      if (msg.type === "author_reward") {
+        addCoins(msg.coins);
+        alert(`🎉 Игрок ${msg.fromName} прошёл твою карту! Ты получил +${msg.coins} монет!`);
+      }
+
+      if (msg.type === "friend_request") {
+        if (confirm(`Игрок ${msg.fromName} хочет добавить тебя в друзья. Принять?`)) {
+          addFriend(msg.fromId, msg.fromName);
+          ws.send(JSON.stringify({ type: "friend_accept", targetId: msg.fromId }));
+        }
+      }
+
+      if (msg.type === "friend_accepted") {
+        addFriend(msg.fromId, msg.fromName);
+        alert(`✅ ${msg.fromName} теперь у тебя в друзьях!`);
+      }
+
+      if (msg.type === "dm") {
+        addFriend(msg.fromId, msg.fromName);
+        logDM(`${msg.fromName}: ${msg.text}`);
+      }
+
+      if (msg.type === "room_expired") {
+        alert(msg.message);
+        goMenu();
+      }
+    };
+  }
+  connectWS();
+
+  document.getElementById("nickInput").addEventListener("change", (e) => {
+    myName = e.target.value.trim() || myName;
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "set_name", name: myName }));
+  });
+
+  function sendFriendReq(targetId, targetName) {
+    ws.send(JSON.stringify({ type: "friend_request", targetId }));
+    alert(`Запрос в друзья отправлен игроку ${targetName}!`);
+  }
+
+  function addFriend(id, name) {
+    if (friends.has(id)) return;
+    friends.set(id, name);
+    document.getElementById("friendsList").textContent =
+      "Друзья: " + Array.from(friends.values()).join(", ");
+    const sel = document.getElementById("dmTarget");
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  }
+
+  function sendDM() {
+    const targetId = document.getElementById("dmTarget").value;
+    const text = document.getElementById("dmInput").value.trim();
+    if (!targetId || !text) return;
+    ws.send(JSON.stringify({ type: "dm", targetId, text }));
+    logDM(`Я -> ${friends.get(targetId)}: ${text}`);
+    document.getElementById("dmInput").value = "";
+  }
+
+  function logDM(line) {
+    const box = document.getElementById("dmLog");
+    box.innerHTML += `<div>${line}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // --- НАВИГАЦИЯ ---
+  function openScreen(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+  function goMenu() {
+    gameRunning = false;
+    openScreen("menuScreen");
+  }
+
+  // --- 1. BLOCKWORLD STUDIO ---
+  const studioCanvas = document.getElementById("studioCanvas");
+  const sCtx = studioCanvas.getContext("2d");
+  const TILE = 30;
+  let studioBlocks = [];
+  let brush = "block";
+
+  function openStudio() {
+    openScreen("studioScreen");
+    if (studioBlocks.length === 0) {
+      // Базовый пол
+      for (let x = 0; x < 900; x += TILE) {
+        studioBlocks.push({ x, y: 390, w: TILE, h: TILE, type: "block" });
       }
     }
+    drawStudio();
+  }
+  function setBrush(b) { brush = b; }
+  function clearStudio() {
+    studioBlocks = [];
+    drawStudio();
+  }
 
-    function syncRemotePlayerMesh(p) {
-      if (!p || p.id === myPlayerId) return;
-      let entry = remotePlayers.get(p.id);
-      if (!entry) {
-        const mesh = createCharacterModel();
-        scene.add(mesh);
-        entry = { mesh, data: p };
-        remotePlayers.set(p.id, entry);
-      }
-      entry.data = p;
-      applySkinToGroup(entry.mesh, p.skin || "noob_hat");
-      entry.mesh.position.set(p.x || 0, p.y || 2, p.z || 0);
-      entry.mesh.rotation.y = p.rotY || 0;
-      entry.mesh.visible = Boolean(isPlaying && selectedGame && p.gameId === selectedGame.id);
-      updateOnlineBadges();
+  studioCanvas.addEventListener("click", (e) => {
+    const rect = studioCanvas.getBoundingClientRect();
+    const scaleX = studioCanvas.width / rect.width;
+    const scaleY = studioCanvas.height / rect.height;
+    const gx = Math.floor(((e.clientX - rect.left) * scaleX) / TILE) * TILE;
+    const gy = Math.floor(((e.clientY - rect.top) * scaleY) / TILE) * TILE;
+
+    const idx = studioBlocks.findIndex((b) => b.x === gx && b.y === gy);
+    if (idx !== -1) {
+      studioBlocks.splice(idx, 1);
+    } else {
+      studioBlocks.push({ x: gx, y: gy, w: TILE, h: TILE, type: brush });
     }
+    drawStudio();
+  });
 
-    function refreshAllRemoteVisibility() {
-      remotePlayers.forEach((entry) => {
-        entry.mesh.visible = Boolean(isPlaying && selectedGame && entry.data.gameId === selectedGame.id);
-      });
-      updateOnlineBadges();
+  function drawStudio() {
+    sCtx.clearRect(0, 0, 900, 420);
+    sCtx.strokeStyle = "#334155";
+    for (let x = 0; x < 900; x += TILE) {
+      sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, 420); sCtx.stroke();
     }
-
-    function removeRemotePlayer(id) {
-      const entry = remotePlayers.get(id);
-      if (entry) {
-        scene.remove(entry.mesh);
-        remotePlayers.delete(id);
-      }
-      updateOnlineBadges();
+    for (let y = 0; y < 420; y += TILE) {
+      sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(900, y); sCtx.stroke();
     }
+    for (const b of studioBlocks) {
+      sCtx.fillStyle = b.type === "finish" ? "#22c55e" : "#38bdf8";
+      sCtx.fillRect(b.x, b.y, b.w, b.h);
+      sCtx.strokeStyle = "#0f172a";
+      sCtx.strokeRect(b.x, b.y, b.w, b.h);
+    }
+  }
 
-    function connectMultiplayer() {
-      const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${wsProto}//${window.location.host}`;
+  function saveStudioGame() {
+    const data = JSON.stringify({ title: "MyBlockWorldMap", blocks: studioBlocks }, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "blockworld_game.json";
+    a.click();
+
+    const hint = document.getElementById("saveHint");
+    hint.style.display = "block";
+    hint.innerHTML = `
+      <b>📁 Создайте папку и назовите её «Игры в BlockWorld» и перетащите туда этот файл</b>
+      <p>(Этот файл — это ваша игра)</p>
+      <p>Теперь вы можете открыть «3. Загрузить свою игру» и перетащить файл туда, чтобы получить код для друга!</p>
+    `;
+  }
+
+  // --- 3. ЗАГРУЗКА ФАЙЛА И КОД НА 2 ЧАСА ---
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.background = "#0f172a"; });
+  dropZone.addEventListener("dragleave", () => { dropZone.style.background = "#1e293b"; });
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.style.background = "#1e293b";
+    if (e.dataTransfer.files[0]) handleMapFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", (e) => {
+    if (e.target.files[0]) handleMapFile(e.target.files[0]);
+  });
+
+  function handleMapFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
       try {
-        socket = new WebSocket(wsUrl);
-      } catch (_) {
-        return;
+        const parsed = JSON.parse(reader.result);
+        const maxPlayers = Number(document.getElementById("maxPlayersSelect").value);
+        ws.send(JSON.stringify({ type: "host_map", maxPlayers, mapData: parsed }));
+      } catch {
+        alert("Ошибка: файл должен быть сохранён через BlockWorld Studio!");
       }
+    };
+    reader.readAsText(file);
+  }
 
-      socket.addEventListener("message", (event) => {
-        let msg;
-        try {
-          msg = JSON.parse(event.data);
-        } catch (_) {
-          return;
+  function enterCustomMap() {
+    if (window._pendingCustomMap) {
+      loadCustomMapAndPlay(window._pendingCustomMap, currentRoomCode, document.getElementById("maxPlayersSelect").value);
+    }
+  }
+
+  // --- 4. ПОДКЛЮЧЕНИЕ ПО КОДУ ---
+  function joinByCode() {
+    const code = document.getElementById("codeInput").value.trim().toUpperCase();
+    if (!code) return;
+    ws.send(JSON.stringify({ type: "join_code", code }));
+  }
+
+  // --- 2 и 5. ИГРОВОЙ ДВИЖОК (ТВЁРДЫЕ БЛОКИ + ГОРОД + ШАХМАТНЫЙ ПАРКУР) ---
+  const gameCanvas = document.getElementById("gameCanvas");
+  const gCtx = gameCanvas.getContext("2d");
+  let gameRunning = false;
+  let currentMode = "city";
+  let chessLevel = 1;
+  let blocks = [];
+  const player = { x: 40, y: 300, w: 26, h: 26, vx: 0, vy: 0, grounded: false };
+  const keys = { left: false, right: false, up: false };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") keys.up = true;
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") keys.up = false;
+  });
+
+  function buildCityMap() {
+    return [
+      { x: 0, y: 390, w: 900, h: 30, type: "road", color: "#334155" },
+      { x: 110, y: 310, w: 90, h: 80, type: "building", color: "#475569" },
+      { x: 240, y: 240, w: 100, h: 150, type: "building", color: "#64748b" },
+      { x: 380, y: 180, w: 90, h: 210, type: "building", color: "#475569" },
+      { x: 520, y: 220, w: 110, h: 170, type: "building", color: "#64748b" },
+      { x: 680, y: 150, w: 100, h: 240, type: "building", color: "#475569" },
+      { x: 820, y: 120, w: 50, h: 30, type: "finish", color: "#22c55e" },
+    ];
+  }
+
+  function buildChessLevel(lvl) {
+    const pieces = ["♟", "♜", "♞", "♝", "♛", "♚"];
+    const base = [
+      { x: 0, y: 390, w: 140, h: 30, type: "chess", label: "♜", color: "#e2e8f0" },
+    ];
+    for (let i = 0; i < 5; i++) {
+      base.push({
+        x: 170 + i * 135,
+        y: 340 - ((i + lvl) % 3) * 45,
+        w: 75,
+        h: 28,
+        type: "chess",
+        label: pieces[(i + lvl) % pieces.length],
+        color: i % 2 === 0 ? "#f8fafc" : "#475569",
+      });
+    }
+    base.push({ x: 830, y: 210, w: 50, h: 30, type: "finish", label: "♚", color: "#22c55e" });
+    return base;
+  }
+
+  function startPreset(mode) {
+    currentMode = mode;
+    chessLevel = 1;
+    currentRoomCode = null;
+    remotePlayers.clear();
+    openScreen("gameScreen");
+    resetPlayer();
+    if (mode === "city") {
+      blocks = buildCityMap();
+      document.getElementById("roomBanner").textContent = "🏙 Город (Паркур)";
+      document.getElementById("levelBanner").textContent = "Свободный паркур";
+    } else {
+      blocks = buildChessLevel(chessLevel);
+      document.getElementById("roomBanner").textContent = "♟ Шахматный паркур (+50 монет)";
+      document.getElementById("levelBanner").textContent = `Уровень: ${chessLevel} / 3`;
+    }
+    if (!gameRunning) {
+      gameRunning = true;
+      requestAnimationFrame(gameLoop);
+    }
+  }
+
+  function loadCustomMapAndPlay(mapData, code, maxP) {
+    currentMode = "custom";
+    blocks = (mapData && mapData.blocks) ? mapData.blocks : buildCityMap();
+    openScreen("gameScreen");
+    resetPlayer();
+    document.getElementById("roomBanner").textContent = `🔑 Код: ${code} (до ${maxP} игр.)`;
+    document.getElementById("levelBanner").textContent = "Своя карта";
+    if (!gameRunning) {
+      gameRunning = true;
+      requestAnimationFrame(gameLoop);
+    }
+  }
+
+  function resetPlayer() {
+    player.x = 30;
+    player.y = 260;
+    player.vx = 0;
+    player.vy = 0;
+  }
+
+  let lastNetSend = 0;
+
+  function gameLoop(ts) {
+    if (!gameRunning) return;
+
+    // Физика игрока (блоки полностью твёрдые и непрозрачные)
+    player.vx = 0;
+    if (keys.left) player.vx = -4;
+    if (keys.right) player.vx = 4;
+    if (keys.up && player.grounded) {
+      player.vy = -10.5;
+      player.grounded = false;
+    }
+    player.vy += 0.5;
+
+    // Движение по X и коллизия
+    player.x += player.vx;
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.w > 900) player.x = 900 - player.w;
+
+    for (const b of blocks) {
+      if (rectOverlap(player, b)) {
+        if (b.type === "finish") return onReachFinish();
+        if (player.vx > 0) player.x = b.x - player.w;
+        if (player.vx < 0) player.x = b.x + b.w;
+      }
+    }
+
+    // Движение по Y и коллизия
+    player.y += player.vy;
+    player.grounded = false;
+    for (const b of blocks) {
+      if (rectOverlap(player, b)) {
+        if (b.type === "finish") return onReachFinish();
+        if (player.vy > 0) {
+          player.y = b.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+        } else if (player.vy < 0) {
+          player.y = b.y + b.h;
+          player.vy = 0;
         }
-        if (msg.type === "init") {
-          myPlayerId = msg.id;
-          (msg.players || []).forEach((p) => {
-            if (p.id !== myPlayerId) syncRemotePlayerMesh(p);
-          });
-          sendPlayerState();
-        } else if (msg.type === "player_join") {
-          syncRemotePlayerMesh(msg.player);
-        } else if (msg.type === "player_update") {
-          syncRemotePlayerMesh(msg.player);
-        } else if (msg.type === "player_leave") {
-          removeRemotePlayer(msg.id);
-        } else if (msg.type === "chat") {
-          appState.chat.push({
-            author: sanitizeUntranslatable(msg.author || "Player"),
-            text: sanitizeUntranslatable(msg.text || "")
-          });
-          if (appState.chat.length > 80) appState.chat.shift();
-          saveState();
-          renderChat();
-        }
-      });
-    }
-
-    function sendPlayerState() {
-      if (!socket || socket.readyState !== WebSocket.OPEN) return;
-      socket.send(JSON.stringify({
-        type: "state",
-        nick: appState.nick,
-        skin: appState.skin,
-        x: playerPos.x,
-        y: playerPos.y,
-        z: playerPos.z,
-        rotY: playerGroup.rotation.y,
-        gameId: isPlaying && selectedGame ? selectedGame.id : null
-      }));
-    }
-
-    function renderUI() {
-      const onlineCount = getRealOnlineCount();
-      document.getElementById("portal-nick").textContent = appState.nick;
-      document.getElementById("portal-coins").innerHTML = `${coinIconSVG()} ${appState.coins}`;
-      document.getElementById("hud-nick").textContent = appState.nick;
-      document.getElementById("hud-coins").innerHTML = `${coinIconSVG()} ${appState.coins}`;
-      document.getElementById("hud-online").textContent = `Онлайн: ${onlineCount}`;
-
-      ["builder", "noob_plain", "noob_hat"].forEach(id => {
-        const el = document.getElementById("skin-state-" + id);
-        if (el) el.textContent = appState.skin === id ? "Надето" : "Выбрать";
-      });
-
-      const grid = document.getElementById("games-grid");
-      grid.innerHTML = "";
-      getGamesList().forEach(g => {
-        const card = document.createElement("div");
-        card.className = "game-card";
-        card.onclick = () => openGamePreview(g);
-        const tag = g.isCustom ? `<div class="room-tag">2H</div>` : (g.isPublished ? `<div class="room-tag">NEW</div>` : "");
-        card.innerHTML = `
-          <div class="game-thumb">
-            ${getThumbSVG(g.theme)}
-            ${tag}
-          </div>
-          <div class="game-info">
-            <div class="game-title">${escapeHtml(g.title)}</div>
-            <div class="game-meta">
-              <span>Онлайн: ${onlineCount}</span>
-              <span style="display:inline-flex;align-items:center;gap:4px;color:#ffd43b;">${coinIconSVG()} +${g.reward}</span>
-            </div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-
-      document.getElementById("btn-create-room").disabled = !canCreateNewRoom();
-      document.getElementById("leaderboard-body").innerHTML = `
-        <tr><td>1</td><td>${escapeHtml(appState.nick)}</td><td>${appState.wins}</td><td>${appState.coins}</td></tr>
-      `;
-      renderChat();
-      renderFriendsLists();
-      syncAngryUI();
-    }
-
-    function renderChat() {
-      const html = appState.chat.map(item =>
-        `<div class="chat-msg"><span class="author">${escapeHtml(item.author)}:</span> ${escapeHtml(item.text)}</div>`
-      ).join("");
-      const box1 = document.getElementById("chat-messages");
-      const box2 = document.getElementById("ingame-chat-messages");
-      box1.innerHTML = html;
-      box2.innerHTML = html;
-      box1.scrollTop = box1.scrollHeight;
-      box2.scrollTop = box2.scrollHeight;
-    }
-
-    function sendChatMessage(e, inputId) {
-      e.preventDefault();
-      const input = document.getElementById(inputId);
-      let text = input.value.trim();
-      if (!text) return;
-
-      if (hasProfanity(text)) {
-        triggerProfanityWarning(inputId === "ingame-chat-input");
-        return;
       }
+    }
 
-      if (appState.angryMode && !/блин|э|ох/i.test(text)) {
-        text = text + " (да, блин!)";
+    if (player.y > 450) resetPlayer();
+
+    // Отправка координат в комнату
+    if (currentRoomCode && ws && ws.readyState === 1 && ts - lastNetSend > 50) {
+      lastNetSend = ts;
+      ws.send(JSON.stringify({ type: "move", x: Math.round(player.x), y: Math.round(player.y) }));
+    }
+
+    // Отрисовка
+    gCtx.clearRect(0, 0, 900, 420);
+    for (const b of blocks) {
+      gCtx.fillStyle = b.color || (b.type === "finish" ? "#22c55e" : "#38bdf8");
+      gCtx.fillRect(b.x, b.y, b.w, b.h);
+      gCtx.strokeStyle = "#0f172a";
+      gCtx.strokeRect(b.x, b.y, b.w, b.h);
+      if (b.label) {
+        gCtx.fillStyle = "#0f172a";
+        gCtx.font = "bold 20px sans-serif";
+        gCtx.fillText(b.label, b.x + b.w / 2 - 10, b.y + 21);
       }
-      text = sanitizeUntranslatable(text);
+    }
 
-      input.value = "";
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: "chat", text }));
+    // Другие игроки онлайн
+    for (const rp of remotePlayers.values()) {
+      gCtx.fillStyle = rp.color || "#f472b6";
+      gCtx.fillRect(rp.x, rp.y, 26, 26);
+      gCtx.fillStyle = "#ffffff";
+      gCtx.font = "12px sans-serif";
+      gCtx.fillText(rp.name, rp.x - 6, rp.y - 6);
+    }
+
+    // Сам игрок
+    gCtx.fillStyle = "#facc15";
+    gCtx.fillRect(player.x, player.y, player.w, player.h);
+    gCtx.fillStyle = "#ffffff";
+    gCtx.font = "bold 12px sans-serif";
+    gCtx.fillText(myName + " (Ты)", player.x - 8, player.y - 6);
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function rectOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function onReachFinish() {
+    if (currentMode === "chess") {
+      if (chessLevel < 3) {
+        chessLevel++;
+        blocks = buildChessLevel(chessLevel);
+        document.getElementById("levelBanner").textContent = `Уровень: ${chessLevel} / 3`;
+        resetPlayer();
       } else {
-        appState.chat.push({ author: appState.nick, text });
-        if (appState.chat.length > 80) appState.chat.shift();
-        saveState();
-        renderChat();
+        addCoins(50);
+        alert("🏆 Шахматный паркур пройден! Ты получил +50 монет!");
+        chessLevel = 1;
+        blocks = buildChessLevel(1);
+        document.getElementById("levelBanner").textContent = "Уровень: 1 / 3";
+        resetPlayer();
       }
-    }
-
-    function toggleIngameChat() {
-      const chatBox = document.getElementById("ingame-chat");
-      const show = chatBox.style.display !== "flex";
-      chatBox.style.display = show ? "flex" : "none";
-      if (show) {
-        renderChat();
-        document.getElementById("ingame-chat-input").focus();
+    } else if (currentMode === "custom") {
+      addCoins(20);
+      if (currentRoomCode && ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "map_completed" }));
       }
+      alert("🎉 Уровень пройден! Награда начислена.");
+      resetPlayer();
+    } else {
+      alert("🏙 Ты дошёл до крыши города!");
+      resetPlayer();
     }
-
-    function renderFriendsLists() {
-      const makeHtml = () => appState.friends.map((name, idx) =>
-        `<div class="friend-row"><span>${escapeHtml(name)}</span><button class="icon-btn" onclick="removeFriend(${idx})">✕</button></div>`
-      ).join("");
-      document.getElementById("friends-list").innerHTML = makeHtml();
-      document.getElementById("settings-friends-list").innerHTML = makeHtml();
-    }
-
-    function addFriend() {
-      const input = document.getElementById("friend-add-input");
-      const name = input.value.trim();
-      if (!name || appState.friends.includes(name)) return;
-      appState.friends.push(name);
-      input.value = "";
-      saveState();
-      renderFriendsLists();
-    }
-
-    function addFriendFromSettings() {
-      const input = document.getElementById("opt-friend-input");
-      const name = input.value.trim();
-      if (!name || appState.friends.includes(name)) return;
-      appState.friends.push(name);
-      input.value = "";
-      saveState();
-      renderFriendsLists();
-    }
-
-    function removeFriend(idx) {
-      appState.friends.splice(idx, 1);
-      saveState();
-      renderFriendsLists();
-    }
-
-    function switchPortalTab(tab) {
-      document.getElementById("games-view").style.display = tab === "games" ? "block" : "none";
-      document.getElementById("avatar-view").style.display = tab === "avatar" ? "block" : "none";
-      document.getElementById("friends-view").style.display = tab === "friends" ? "block" : "none";
-      document.getElementById("nav-games").classList.toggle("active", tab === "games");
-      document.getElementById("nav-avatar").classList.toggle("active", tab === "avatar");
-      document.getElementById("nav-friends").classList.toggle("active", tab === "friends");
-      updateSkinUI();
-    }
-
-    function updateSkinUI() {
-      ["builder", "noob_plain", "noob_hat"].forEach(id => {
-        const el = document.getElementById("skin-item-" + id);
-        if (el) el.classList.toggle("active", appState.skin === id);
-      });
-      applySkinToGroup(playerGroup, appState.skin);
-      applySkinToGroup(previewAvatarGroup, appState.skin);
-      sendPlayerState();
-    }
-
-    function selectSkin(skinId) {
-      appState.skin = skinId;
-      saveState();
-      updateSkinUI();
-      renderUI();
-    }
-
-    function openNicknameModal() {
-      document.getElementById("modal-nick-input").value = appState.nick;
-      const hint = document.getElementById("nick-hint-text");
-      if (appState.freeNickChangesLeft > 0) {
-        hint.textContent = "Пожалуйста, выберите свой никнейм (первая смена бесплатна).";
-      } else {
-        hint.textContent = `Следующая смена никнейма стоит ${appState.nickChangeCost} монет.`;
-      }
-      document.getElementById("nick-modal").style.display = "flex";
-    }
-    function closeNicknameModal() {
-      document.getElementById("nick-modal").style.display = "none";
-    }
-    function saveNicknameFromModal() {
-      const val = document.getElementById("modal-nick-input").value.trim();
-      if (!val || hasProfanity(val)) return;
-      if (val !== appState.nick) {
-        if (appState.freeNickChangesLeft > 0) {
-          appState.freeNickChangesLeft -= 1;
-        } else {
-          if (appState.coins < appState.nickChangeCost) {
-            alert(`Нужно ${appState.nickChangeCost} монет для смены ника.`);
-            return;
-          }
-          appState.coins -= appState.nickChangeCost;
-        }
-        appState.nick = val;
-        saveState();
-        renderUI();
-        sendPlayerState();
-      }
-      closeNicknameModal();
-    }
-
-    function openGamePreview(game) {
-      selectedGame = game;
-      document.getElementById("preview-title").textContent = game.title;
-      document.getElementById("preview-banner").innerHTML = getThumbSVG(game.theme);
-      document.getElementById("preview-online-txt").textContent = `Онлайн: ${getRealOnlineCount()}`;
-      document.getElementById("preview-reward-txt").innerHTML = `${coinIconSVG()} +${game.reward}`;
-      document.getElementById("game-preview-modal").style.display = "flex";
-    }
-    function closeGamePreview() {
-      document.getElementById("game-preview-modal").style.display = "none";
-    }
-
-    function openCreateRoom() {
-      if (!canCreateNewRoom()) {
-        alert("Создать комнату можно раз в час, если текущий слот свободен.");
-        return;
-      }
-      document.getElementById("create-room-modal").style.display = "flex";
-    }
-    function closeCreateRoom() {
-      document.getElementById("create-room-modal").style.display = "none";
-    }
-    function confirmCreateRoom() {
-      if (!canCreateNewRoom()) {
-        alert("Создать комнату можно раз в час, если текущий слот свободен.");
-        closeCreateRoom();
-        return;
-      }
-      const name = document.getElementById("new-room-name").value.trim() || "Room";
-      const theme = document.getElementById("new-room-theme").value;
-      const now = Date.now();
-      appState.lastRoomCreatedAt = now;
-      appState.activeRoom = { name, theme, createdAt: now };
-      saveState();
-      closeCreateRoom();
-      renderUI();
-      selectedGame = getGamesList()[0];
-      launchSelectedGame();
-    }
-
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playBeep(freq, duration, type = "sine") {
-      const vol = appState.volume / 100;
-      if (vol <= 0) return;
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol * 0.15, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    }
-
-    function createCharacterModel() {
-      const group = new THREE.Group();
-      const matYellow = new THREE.MeshLambertMaterial({ color: 0xf5cd30 });
-      const matBlue = new THREE.MeshLambertMaterial({ color: 0x0d69ac });
-      const matGreen = new THREE.MeshLambertMaterial({ color: 0x4b974b });
-      const matDark = new THREE.MeshLambertMaterial({ color: 0x1b1d1f });
-      const matOrange = new THREE.MeshLambertMaterial({ color: 0xf76707 });
-
-      const legGeo = new THREE.BoxGeometry(0.45, 0.9, 0.45);
-      const leftLeg = new THREE.Mesh(legGeo, matGreen);
-      leftLeg.position.set(-0.25, 0.45, 0);
-      const rightLeg = new THREE.Mesh(legGeo, matGreen);
-      rightLeg.position.set(0.25, 0.45, 0);
-
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 0.5), matBlue);
-      torso.position.set(0, 1.4, 0);
-
-      const headGroup = new THREE.Group();
-      headGroup.position.set(0, 2.2, 0);
-      const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), matYellow);
-      headGroup.add(headMesh);
-
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.05), eyeMat);
-      eyeL.position.set(-0.14, 0.08, -0.33);
-      const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.05), eyeMat);
-      eyeR.position.set(0.14, 0.08, -0.33);
-      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.05), eyeMat);
-      mouth.position.set(0, -0.12, -0.33);
-      headGroup.add(eyeL, eyeR, mouth);
-
-      const hatGroup = new THREE.Group();
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 12), matDark);
-      brim.position.y = 0.34;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.45, 12), matDark);
-      top.position.y = 0.58;
-      hatGroup.add(brim, top);
-      headGroup.add(hatGroup);
-
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.25, 0.72), matOrange);
-      helmet.position.y = 0.36;
-      headGroup.add(helmet);
-
-      const armGeo = new THREE.BoxGeometry(0.4, 0.95, 0.45);
-      const leftArm = new THREE.Mesh(armGeo, matYellow);
-      leftArm.position.set(-0.75, 1.4, 0);
-      const rightArm = new THREE.Mesh(armGeo, matYellow);
-      rightArm.position.set(0.75, 1.4, 0);
-
-      group.add(leftLeg, rightLeg, torso, headGroup, leftArm, rightArm);
-      group.userData = { leftLeg, rightLeg, leftArm, rightArm, torso, headGroup, hatGroup, helmet, matBlue, matGreen, matDark };
-      return group;
-    }
-
-    function applySkinToGroup(group, skinId) {
-      const u = group.userData;
-      u.hatGroup.visible = skinId === "noob_hat";
-      u.helmet.visible = skinId === "builder";
-      u.torso.material = skinId === "builder" ? u.matDark : u.matBlue;
-      u.leftLeg.material = u.matGreen;
-      u.rightLeg.material = u.matGreen;
-    }
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 150);
-    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(1);
-    renderer.domElement.id = "game-canvas";
-    document.body.appendChild(renderer.domElement);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
-    dirLight.position.set(20, 40, 20);
-    scene.add(dirLight);
-
-    const playerGroup = createCharacterModel();
-    scene.add(playerGroup);
-
-    const avatarCanvas = document.getElementById("avatar-3d-canvas");
-    const avatarScene = new THREE.Scene();
-    avatarScene.background = new THREE.Color(0xeef4ff);
-    const avatarCam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
-    avatarCam.position.set(0, 1.7, 4.4);
-    avatarCam.lookAt(0, 1.35, 0);
-    const avatarRenderer = new THREE.WebGLRenderer({ canvas: avatarCanvas, antialias: false });
-    avatarScene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const avLight = new THREE.DirectionalLight(0xffffff, 0.45);
-    avLight.position.set(3, 6, 4);
-    avatarScene.add(avLight);
-    const previewAvatarGroup = createCharacterModel();
-    avatarScene.add(previewAvatarGroup);
-
-    let platforms = [];
-    let extraMeshes = [];
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-
-    function clearWorld() {
-      platforms.forEach(p => scene.remove(p.mesh));
-      platforms = [];
-      extraMeshes.forEach(m => scene.remove(m));
-      extraMeshes = [];
-    }
-
-    function addBlock(x, y, z, w, h, d, colorHex, stage = 0, isWin = false) {
-      const mat = new THREE.MeshLambertMaterial({ color: colorHex });
-      const mesh = new THREE.Mesh(boxGeo, mat);
-      mesh.position.set(x, y, z);
-      mesh.scale.set(w, h, d);
-      scene.add(mesh);
-      platforms.push({
-        mesh,
-        minX: x - w / 2, maxX: x + w / 2,
-        minY: y - h / 2, maxY: y + h / 2,
-        minZ: z - d / 2, maxZ: z + d / 2,
-        stage, isWin
-      });
-    }
-
-    function buildCourse(gameObj) {
-      clearWorld();
-      if (gameObj.afk) {
-        scene.background = new THREE.Color(0x1b2028);
-        addBlock(0, 0, 0, 12, 1, 12, 0x3b5bdb, 1, false);
-        return;
-      }
-      if (gameObj.city) {
-        scene.background = new THREE.Color(0x87CEEB);
-        addBlock(0, 0, 0, 90, 1, 90, 0x343a40, 1, false);
-        const car = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: 0xfa5252 }));
-        body.position.y = 0.9;
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2.0), new THREE.MeshLambertMaterial({ color: 0xffe066 }));
-        cabin.position.set(0, 1.6, 0.2);
-        car.add(body, cabin);
-        car.position.set(4, 0.5, -10);
-        scene.add(car);
-        extraMeshes.push(car);
-
-        addBlock(-14, 5, -18, 10, 10, 10, 0x868e96, 1, false);
-        addBlock(14, 7, -26, 12, 14, 10, 0x748ffc, 1, false);
-        return;
-      }
-
-      const theme = gameObj.theme;
-      if (theme === "night") scene.background = new THREE.Color(0x0b0e1a);
-      else if (theme === "lava") {
-        scene.background = new THREE.Color(0x260808);
-        const lava = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshBasicMaterial({ color: 0xff3d00 }));
-        lava.rotation.x = -Math.PI / 2;
-        lava.position.y = -6;
-        scene.add(lava);
-        extraMeshes.push(lava);
-      } else scene.background = new THREE.Color(0x87CEEB);
-
-      const offset = (gameObj.courseIdx || 0) * 1.1;
-      addBlock(0, 0, 0, 8, 1, 8, theme === "lava" ? 0x555555 : 0x4caf50, 1);
-      addBlock(0, 0.8, -7, 4, 1, 4, 0x2196f3, 2);
-      addBlock(0, 1.6, -13, 3.5, 1, 3.5, 0xff9800, 3);
-      addBlock(3.5 + offset, 2.4, -18, 3, 1, 3, 0xe91e63, 4);
-      addBlock(3.5 + offset, 3.2, -24, 3, 1, 3, 0x9c27b0, 5);
-      addBlock(0, 3.5, -31, 6, 1, 6, 0x00bcd4, 6);
-      addBlock(-3, 4.3, -37, 2.5, 1, 2.5, 0xffeb3b, 7);
-      addBlock(0, 5.1, -43, 2.5, 1, 2.5, 0xff5722, 8);
-      addBlock(3, 5.9, -49, 2.5, 1, 2.5, 0x8bc34a, 9);
-      addBlock(0, 6.7, -55, 2.2, 1, 2.2, 0x3f51b5, 10);
-      addBlock(0, 7.5, -61, 2.2, 1, 2.2, 0xf44336, 11);
-      addBlock(0, 8.0, -69, 10, 1, 10, 0xffd700, 12, true);
-      addBlock(-3, 8.8, -71, 1.5, 1.5, 1.5, 0xff6b6b, 12, false);
-      addBlock(0, 8.9, -71, 1.8, 1.8, 1.8, 0x4dabf7, 12, false);
-      addBlock(3, 8.7, -71, 1.4, 1.4, 1.4, 0x69db7c, 12, false);
-    }
-
-    function launchSelectedGame() {
-      if (!selectedGame) return;
-      closeGamePreview();
-      updateSkinUI();
-      buildCourse(selectedGame);
-      currentStage = 1;
-      checkpointPos.set(0, 2, 0);
-      document.getElementById("hud-reset-btn").style.display = selectedGame.afk ? "none" : "inline-block";
-      respawn();
-      document.getElementById("portal-screen").style.display = "none";
-      document.getElementById("hud").style.display = "block";
-      isPlaying = true;
-      isPaused = false;
-      refreshAllRemoteVisibility();
-      sendPlayerState();
-    }
-
-    function nextCourseOrRespawn() {
-      document.getElementById("win-banner").style.display = "none";
-      if (!selectedGame.afk && !selectedGame.city) {
-        selectedGame.courseIdx = ((selectedGame.courseIdx || 0) + 1) % 3;
-        buildCourse(selectedGame);
-      }
-      currentStage = 1;
-      checkpointPos.set(0, 2, 0);
-      respawn();
-    }
-
-    function openEscMenu() {
-      if (!isPlaying) return;
-      isPaused = true;
-      document.getElementById("esc-modal").style.display = "flex";
-    }
-    function closeEscMenu() {
-      isPaused = false;
-      document.getElementById("esc-modal").style.display = "none";
-    }
-    function openSettingsFromEsc() {
-      document.getElementById("esc-modal").style.display = "none";
-      openSettings();
-    }
-    function leaveGame() {
-      closeEscMenu();
-      isPlaying = false;
-      document.getElementById("hud").style.display = "none";
-      document.getElementById("win-banner").style.display = "none";
-      document.getElementById("ingame-chat").style.display = "none";
-      document.getElementById("portal-screen").style.display = "flex";
-      refreshAllRemoteVisibility();
-      sendPlayerState();
-      renderUI();
-    }
-
-    function syncSettingsUI() {
-      document.getElementById("opt-nick").value = appState.nick;
-      document.getElementById("opt-nick-note").textContent =
-        appState.freeNickChangesLeft > 0
-          ? "Доступна бесплатная смена ника."
-          : `Стоимость следующей смены ника: ${appState.nickChangeCost} монет.`;
-      document.getElementById("opt-quality").value = appState.quality;
-      document.getElementById("opt-dist").value = appState.renderDist;
-      document.getElementById("opt-fov").value = appState.fov;
-      document.getElementById("opt-sens").value = appState.sensitivity;
-      document.getElementById("opt-invert").value = String(appState.invertY);
-      document.getElementById("opt-vol").value = appState.volume;
-      document.getElementById("opt-fps").value = String(appState.showFps);
-
-      document.getElementById("val-dist").textContent = appState.renderDist;
-      document.getElementById("val-fov").textContent = appState.fov;
-      document.getElementById("val-sens").textContent = Number(appState.sensitivity).toFixed(1);
-      document.getElementById("val-vol").textContent = appState.volume + "%";
-      document.getElementById("hud-fps").style.display = appState.showFps ? "inline" : "none";
-
-      camera.far = appState.renderDist;
-      camera.fov = appState.fov;
-      camera.updateProjectionMatrix();
-
-      if (appState.quality === "low") renderer.setPixelRatio(0.85);
-      else if (appState.quality === "medium") renderer.setPixelRatio(1);
-      else renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    }
-
-    function updateAndSaveSettings() {
-      appState.quality = document.getElementById("opt-quality").value;
-      appState.renderDist = Number(document.getElementById("opt-dist").value);
-      appState.fov = Number(document.getElementById("opt-fov").value);
-      appState.sensitivity = Number(document.getElementById("opt-sens").value);
-      appState.invertY = Number(document.getElementById("opt-invert").value);
-      appState.volume = Number(document.getElementById("opt-vol").value);
-      appState.showFps = Number(document.getElementById("opt-fps").value);
-      saveState();
-      syncSettingsUI();
-    }
-
-    function openSettings() {
-      isPaused = true;
-      syncSettingsUI();
-      renderFriendsLists();
-      document.getElementById("settings-modal").style.display = "flex";
-    }
-    function closeSettings() {
-      document.getElementById("settings-modal").style.display = "none";
-      if (isPlaying) isPaused = false;
-    }
-    function switchSettingsTab(tabName, btn) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("tab-" + tabName).classList.add("active");
-    }
-
-    const keys = {};
-    document.addEventListener("focusin", e => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") isChatFocused = true;
-    });
-    document.addEventListener("focusout", e => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") isChatFocused = false;
-    });
-
-    window.addEventListener("keydown", e => {
-      if (e.code === "Escape" && isPlaying) {
-        if (document.getElementById("settings-modal").style.display === "flex") closeSettings();
-        else if (isPaused) closeEscMenu();
-        else openEscMenu();
-        return;
-      }
-      if (isChatFocused || isMobileView) return;
-      keys[e.code] = true;
-      if (e.code === "KeyR" && isPlaying && !isPaused && selectedGame && !selectedGame.afk) respawn();
-    });
-    window.addEventListener("keyup", e => keys[e.code] = false);
-
-    let camYaw = 0, camPitch = 0.25, camDist = 7;
-    let isRightMouseDown = false;
-
-    window.addEventListener("contextmenu", e => e.preventDefault());
-    window.addEventListener("mousedown", e => { if (e.button === 2 && !isMobileView) isRightMouseDown = true; });
-    window.addEventListener("mouseup", e => { if (e.button === 2) isRightMouseDown = false; });
-    window.addEventListener("mousemove", e => {
-      if (!isPlaying || isPaused || isMobileView) return;
-      if (isRightMouseDown || camDist === 0) {
-        camYaw -= e.movementX * 0.006 * appState.sensitivity;
-        camPitch += e.movementY * 0.006 * appState.sensitivity * appState.invertY;
-        camPitch = Math.max(-1.2, Math.min(1.3, camPitch));
-      }
-    });
-
-    window.addEventListener("wheel", e => {
-      if (!isPlaying || isPaused || isMobileView) return;
-      camDist += Math.sign(e.deltaY) * 1.5;
-      camDist = Math.max(-6, Math.min(16, camDist));
-      if (Math.abs(camDist) < 0.8) camDist = 0;
-      const head = playerGroup.userData.headGroup;
-      head.visible = (camDist !== 0);
-    });
-
-    const playerPos = new THREE.Vector3(0, 2, 0);
-    let velY = 0, isGrounded = false, walkAnimTime = 0, targetYaw = 0;
-
-    function respawn() {
-      playerPos.copy(checkpointPos);
-      velY = 0;
-      document.getElementById("win-banner").style.display = "none";
-    }
-
-    function normalizeAngle(a) {
-      while (a > Math.PI) a -= Math.PI * 2;
-      while (a < -Math.PI) a += Math.PI * 2;
-      return a;
-    }
-
-    function updatePhysics(dt) {
-      const u = playerGroup.userData;
-      const speed = 9.5;
-      let moveForward = 0, moveRight = 0;
-
-      const canMove = !selectedGame.afk && !isChatFocused && !isMobileView;
-      if (canMove) {
-        if (keys["KeyW"] || keys["ArrowUp"]) moveForward += 1;
-        if (keys["KeyS"] || keys["ArrowDown"]) moveForward -= 1;
-        if (keys["KeyD"] || keys["ArrowRight"]) moveRight += 1;
-        if (keys["KeyA"] || keys["ArrowLeft"]) moveRight -= 1;
-      }
-
-      const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
-      let dx = (-sinY * moveForward + cosY * moveRight);
-      let dz = (-cosY * moveForward - sinY * moveRight);
-      const len = Math.hypot(dx, dz);
-
-      if (len > 0) {
-        dx = (dx / len) * speed * dt;
-        dz = (dz / len) * speed * dt;
-        targetYaw = camDist !== 0 ? Math.atan2(-dx, -dz) : camYaw;
-        walkAnimTime += dt * 12;
-        u.leftLeg.rotation.x = Math.sin(walkAnimTime) * 0.6;
-        u.rightLeg.rotation.x = -Math.sin(walkAnimTime) * 0.6;
-        u.leftArm.rotation.x = -Math.sin(walkAnimTime) * 0.5;
-        u.rightArm.rotation.x = Math.sin(walkAnimTime) * 0.5;
-      } else {
-        u.leftLeg.rotation.x = 0;
-        u.rightLeg.rotation.x = 0;
-        u.leftArm.rotation.x = 0;
-        u.rightArm.rotation.x = 0;
-      }
-
-      const diff = normalizeAngle(targetYaw - playerGroup.rotation.y);
-      playerGroup.rotation.y += diff * Math.min(1, dt * 14);
-
-      playerPos.x += dx;
-      playerPos.z += dz;
-
-      if (canMove && keys["Space"] && isGrounded) {
-        velY = 12.5;
-        isGrounded = false;
-        playBeep(420, 0.12, "triangle");
-      }
-
-      velY -= 32 * dt;
-      playerPos.y += velY * dt;
-      isGrounded = false;
-
-      const halfW = 0.45;
-      for (let i = 0; i < platforms.length; i++) {
-        const p = platforms[i];
-        if (playerPos.x + halfW > p.minX && playerPos.x - halfW < p.maxX && playerPos.z + halfW > p.minZ && playerPos.z - halfW < p.maxZ) {
-          if (velY <= 0 && playerPos.y >= p.maxY - 0.5 && playerPos.y <= p.maxY + 0.2) {
-            playerPos.y = p.maxY;
-            velY = 0;
-            isGrounded = true;
-
-            if (p.stage > currentStage) {
-              currentStage = p.stage;
-              if (p.stage === 6) checkpointPos.set(0, 4.5, -31);
-            }
-            if (p.isWin && document.getElementById("win-banner").style.display !== "block") {
-              playerPos.z = p.maxZ - 0.9;
-              appState.wins += 1;
-              appState.coins += selectedGame.reward;
-              saveState();
-              renderUI();
-              document.getElementById("win-reward").textContent = `+${selectedGame.reward}`;
-              document.getElementById("win-banner").style.display = "block";
-              playBeep(880, 0.35);
-            }
-          }
-        }
-      }
-
-      if (playerPos.y < -6) {
-        playBeep(180, 0.2, "sawtooth");
-        respawn();
-      }
-
-      playerGroup.position.copy(playerPos);
-
-      const eyeTarget = new THREE.Vector3(playerPos.x, playerPos.y + 2.2, playerPos.z);
-      if (camDist === 0) {
-        camera.position.copy(eyeTarget);
-        camera.lookAt(
-          eyeTarget.x - Math.sin(camYaw) * Math.cos(camPitch),
-          eyeTarget.y - Math.sin(camPitch),
-          eyeTarget.z - Math.cos(camYaw) * Math.cos(camPitch)
-        );
-      } else {
-        camera.position.set(
-          eyeTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
-          eyeTarget.y + Math.sin(camPitch) * Math.abs(camDist),
-          eyeTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
-        );
-        camera.lookAt(eyeTarget);
-      }
-    }
-
-    function resizeAvatarPreview() {
-      const box = document.querySelector(".avatar-stage-box");
-      if (!box) return;
-      const w = box.clientWidth;
-      const h = box.clientHeight;
-      if (w > 0 && h > 0) {
-        avatarCam.aspect = w / h;
-        avatarCam.updateProjectionMatrix();
-        avatarRenderer.setSize(w, h);
-      }
-    }
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      resizeAvatarPreview();
-    });
-
-    syncSettingsUI();
-    updateSkinUI();
-    renderUI();
-    resizeAvatarPreview();
-    connectMultiplayer();
-
-    let lastTime = performance.now();
-    let frames = 0;
-    let fpsTimer = 0;
-    let netTimer = 0;
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const rawDt = (now - lastTime) / 1000;
-      const dt = Math.min(rawDt, 0.05);
-      lastTime = now;
-
-      frames++;
-      fpsTimer += Math.max(rawDt, 0.001);
-      netTimer += dt;
-      if (netTimer >= 0.08) {
-        sendPlayerState();
-        netTimer = 0;
-      }
-
-      if (fpsTimer >= 0.5) {
-        const fps = Math.round(frames / fpsTimer);
-        document.getElementById("hud-fps").textContent = `FPS: ${fps}`;
-        const alertEl = document.getElementById("perf-alert");
-        if (!navigator.onLine || (isPlaying && !isPaused && fps < 22)) {
-          alertEl.textContent = "Нестабильное подключение или зависание системы";
-          alertEl.style.display = "block";
-        } else {
-          alertEl.style.display = "none";
-        }
-        frames = 0;
-        fpsTimer = 0;
-      }
-
-      if (isPlaying && !isPaused) {
-        updatePhysics(dt);
-        renderer.render(scene, camera);
-      } else if (document.getElementById("avatar-view").style.display === "block") {
-        previewAvatarGroup.rotation.y += dt * 0.9;
-        resizeAvatarPreview();
-        avatarRenderer.render(avatarScene, avatarCam);
-      }
-    }
-    requestAnimationFrame(animate);
-  </script>
+    requestAnimationFrame(gameLoop);
+  }
+</script>
 </body>
 </html>
